@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8f5">
+  <title>رابط نشر</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="رابط نشر">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name" data-i18n="app.name">رابط نشر</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="status-pill"><span class="status-dot"></span><span data-i18n="header.standalone">يعمل بشكل مستقل</span></span>
+        <button id="resetButton" class="icon-button" type="button" data-i18n-title="header.resetTitle" aria-label="إعادة ضبط البيانات">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M3 9a9 9 0 0 1 1.3-3.7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="page-wrap">
+      <section class="hero-block">
+        <div>
+          <p class="eyebrow" data-i18n="hero.eyebrow">من الكود إلى رابط</p>
+          <h1 data-i18n="hero.title">انشر مشروعك في دقائق.</h1>
+          <p class="hero-copy" data-i18n="hero.subtitle">ارفع ملفات مشروعك، اختر إعدادات البناء، واحصل على رابط معاينة جاهز للمشاركة.</p>
+        </div>
+        <div class="hero-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
+          <span data-i18n="hero.badge">نشر بسيط وآمن</span>
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="إحصائيات">
+        <article class="stat-card"><span class="stat-label" data-i18n="stats.projects">المشاريع</span><strong id="projectCount">0</strong><span class="stat-note" data-i18n="stats.projectsNote">في مساحة العمل</span></article>
+        <article class="stat-card"><span class="stat-label" data-i18n="stats.live">النشطة الآن</span><strong id="liveCount">0</strong><span class="stat-note" data-i18n="stats.liveNote">روابط قابلة للمشاركة</span></article>
+        <article class="stat-card accent-stat"><span class="stat-label" data-i18n="stats.builds">متوسط البناء</span><strong id="buildTime">—</strong><span class="stat-note" data-i18n="stats.buildsNote">آخر عمليات النشر</span></article>
+      </section>
+
+      <section class="workspace-grid">
+        <article class="panel deploy-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker" data-i18n="form.kicker">مشروع جديد</p>
+              <h2 data-i18n="form.title">ابدأ عملية النشر</h2>
+            </div>
+            <span class="step-badge">01</span>
+          </div>
+
+          <form id="deployForm" novalidate>
+            <label class="field-label" for="projectName" data-i18n="form.nameLabel">اسم المشروع</label>
+            <input id="projectName" name="projectName" class="text-input" type="text" maxlength="42" data-i18n-placeholder="form.namePlaceholder" placeholder="مثال: متجر الورد" autocomplete="off" required>
+
+            <label class="field-label" for="framework" data-i18n="form.frameworkLabel">إطار العمل</label>
+            <div class="select-wrap">
+              <select id="framework" name="framework" class="text-input">
+                <option value="Vite">Vite</option>
+                <option value="Next.js">Next.js</option>
+                <option value="React">React</option>
+                <option value="Vue">Vue</option>
+                <option value="Static HTML">Static HTML</option>
+              </select>
+            </div>
+
+            <div class="two-fields">
+              <div>
+                <label class="field-label" for="branch" data-i18n="form.branchLabel">الفرع</label>
+                <input id="branch" name="branch" class="text-input" type="text" value="main" maxlength="30">
+              </div>
+              <div>
+                <label class="field-label" for="outputDir" data-i18n="form.outputLabel">مجلد الإخراج</label>
+                <input id="outputDir" name="outputDir" class="text-input" type="text" value="dist" maxlength="30" dir="ltr">
+              </div>
+            </div>
+
+            <label class="field-label" for="buildCommand" data-i18n="form.commandLabel">أمر البناء</label>
+            <input id="buildCommand" name="buildCommand" class="text-input code-input" type="text" value="npm run build" maxlength="80" dir="ltr">
+
+            <div class="upload-sections">
+              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.folderKicker">رفع مجلد</span><span data-i18n="form.folderOnly">يقبل مجلد المشروع بالكامل</span></div>
+              <div id="folderDropZone" class="drop-zone" tabindex="0" role="button" aria-describedby="folderHint">
+                <input id="projectFiles" type="file" multiple webkitdirectory directory hidden>
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9h-17zM3.5 7.5v-2h6l2 2"/></svg></span>
+                <span class="drop-title" data-i18n="form.folderTitle">اختر مجلد المشروع</span>
+                <span id="folderHint" class="drop-hint" data-i18n="form.folderHint">سيتم رفع الملفات الموجودة داخل المجلد</span>
+                <button id="browseFolderButton" class="browse-button secondary-browse" type="button" data-i18n="form.browseFolder">اختيار مجلد</button>
+                <span id="folderSummary" class="file-summary" hidden></span>
+                <ul id="folderFileList" class="file-list" hidden></ul>
+              </div>
+
+              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.filesKicker">رفع ملفات</span><span data-i18n="form.filesOnly">اختر ملفاً أو عدة ملفات منفردة</span></div>
+              <div id="fileDropZone" class="drop-zone" tabindex="0" role="button" aria-describedby="fileHint">
+                <input id="projectFilePicker" type="file" multiple accept=".zip,.rar,.7z,.tar,.gz,.tgz,.html,.htm,.css,.js,.jsx,.ts,.tsx,.cjs,.mjs,.json,.vue,.svelte,.astro,.php,.py,.rb,.go,.java,.kt,.sql,.md,.txt,.yml,.yaml,.xml,.toml,.lock,.env,.gitignore,.png,.jpg,.jpeg,.gif,.webp,.svg,.ico,.avif,.bmp,.pdf,.mp3,.mp4,.wav" hidden>
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+                <span class="drop-title" data-i18n="form.filesTitle">اختر ملفات المشروع</span>
+                <span id="fileHint" class="drop-hint" data-i18n="form.filesHint">يدعم ZIP وRAR و7Z وملفات الكود والصور</span>
+                <button id="browseFilesButton" class="browse-button" type="button" data-i18n="form.browseFiles">اختيار ملفات</button>
+                <span id="fileSummary" class="file-summary" hidden></span>
+                <ul id="fileList" class="file-list" hidden></ul>
+              </div>
+            </div>
+            <p id="formError" class="form-message error-message" role="alert" hidden></p>
+            <button id="deployButton" class="primary-button" type="submit">
+              <span data-i18n="form.deploy">نشر المشروع</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+        </article>
+
+        <aside class="panel guide-panel">
+          <div class="panel-heading compact-heading">
+            <div>
+              <p class="section-kicker" data-i18n="guide.kicker">كيف يعمل؟</p>
+              <h2 data-i18n="guide.title">ثلاث خطوات فقط</h2>
+            </div>
+            <svg class="guide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <ol class="steps-list">
+            <li><span class="step-number">1</span><div><strong data-i18n="guide.step1Title">ارفع الكود</strong><p data-i18n="guide.step1Text">اختر مجلد مشروعك كما هو.</p></div></li>
+            <li><span class="step-number">2</span><div><strong data-i18n="guide.step2Title">راجع الإعدادات</strong><p data-i18n="guide.step2Text">سنملأ الإعدادات الشائعة تلقائياً.</p></div></li>
+            <li><span class="step-number">3</span><div><strong data-i18n="guide.step3Title">شارك الرابط</strong><p data-i18n="guide.step3Text">انسخ رابط المعاينة مع فريقك.</p></div></li>
+          </ol>
+          <div class="tip-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><p data-i18n="guide.tip">يمكنك تعديل الإعدادات وإعادة النشر في أي وقت.</p></div>
+        </aside>
+      </section>
+
+      <section class="deployments-section">
+        <div class="section-header"><div><p class="section-kicker" data-i18n="history.kicker">مساحة العمل</p><h2 data-i18n="history.title">عمليات النشر الأخيرة</h2></div><span id="historyLabel" class="muted-label"></span></div>
+        <div id="deploymentsList" class="deployments-list"></div>
+        <div id="emptyState" class="empty-state" hidden><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg></span><h3 data-i18n="history.emptyTitle">لا توجد عمليات نشر بعد</h3><p data-i18n="history.emptyText">ارفع مشروعك الأول وسيظهر هنا.</p></div>
+      </section>
+
+      <section id="previewView" class="preview-view" hidden>
+        <div class="preview-topline"><a id="backToWorkspace" class="back-link" href="./" data-i18n="preview.back">العودة إلى مساحة العمل</a><span class="live-preview-pill"><span class="status-dot"></span><span data-i18n="preview.live">المعاينة متاحة</span></span></div>
+        <div class="preview-heading"><div><p class="section-kicker" data-i18n="preview.kicker">رابط المشروع</p><h2 id="previewTitle" data-i18n="preview.title">معاينة المشروع</h2><p id="previewDescription" class="preview-description"></p></div><span class="preview-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        <div class="preview-actions"><button id="previewCopyButton" class="link-button" type="button" data-i18n="preview.copy">نسخ الرابط</button><a id="previewOpenLink" class="link-button" href="#" target="_blank" rel="noopener" data-i18n="preview.open">فتح الرابط</a></div>
+        <div class="preview-details"><div><span data-i18n="preview.frameworkLabel">إطار العمل</span><strong id="previewFramework">—</strong></div><div><span data-i18n="preview.filesLabel">الملفات</span><strong id="previewFiles">—</strong></div><div><span data-i18n="preview.commandLabel">أمر البناء</span><strong id="previewCommand">—</strong></div></div>
+        <div id="previewFrameWrap" class="preview-frame-wrap" hidden><iframe id="previewFrame" title="معاينة المشروع" sandbox="allow-scripts"></iframe></div>
+        <div id="previewFallback" class="preview-fallback" hidden><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><h3 data-i18n="preview.fallbackTitle">تم تجهيز رابط المشروع</h3><p data-i18n="preview.fallbackText">هذا المشروع يحتاج بيئة بناء خارجية لعرضه بالكامل، لكن رابط المعاينة يعمل ويمكن مشاركته.</p></div>
+      </section>
+    </main>
+
+    <div id="deployModal" class="modal-backdrop" hidden>
+      <section class="deploy-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-top"><span class="loader"></span><span class="modal-label" data-i18n="modal.label">جارٍ تجهيز مشروعك</span></div>
+        <h2 id="modalTitle" data-i18n="modal.title">نبني رابطك الآن</h2>
+        <p id="modalStatus" data-i18n="modal.start">نقرأ الملفات ونراجع الإعدادات...</p>
+        <div class="progress-track"><span id="progressBar"></span></div>
+        <div class="progress-steps"><span id="progressStep1" class="current" data-i18n="modal.step1">تحضير</span><span id="progressStep2" data-i18n="modal.step2">بناء</span><span id="progressStep3" data-i18n="modal.step3">نشر</span></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
