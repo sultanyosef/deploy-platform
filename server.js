@@ -2,7 +2,6 @@ const express = require('express');
 const multer = require('multer');
 const cors = require('cors');
 const AdmZip = require('adm-zip');
-const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
@@ -20,13 +19,11 @@ app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// خدمة ملفات الواجهة الأمامية
 app.use(express.static(ROOT_DIR, {
   index: 'index.html',
   extensions: ['html']
 }));
 
-// خدمة المشاريع المنشورة على /p/<slug>/
 app.use('/p', express.static(PUBLISHED_DIR, {
   index: 'index.html'
 }));
@@ -34,7 +31,7 @@ app.use('/p', express.static(PUBLISHED_DIR, {
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50 MB لكل ملف
+    fileSize: 50 * 1024 * 1024,
     files: 500
   }
 });
@@ -114,13 +111,11 @@ function parseGithubRepo(repoInput) {
   const raw = String(repoInput || '').trim();
   if (!raw) return null;
 
-  let clean = raw
+  const clean = raw
     .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
     .replace(/\.git$/i, '')
     .replace(/^\/+|\/+$/g, '');
 
-  // دعم روابط تحتوي على /tree/<branch>
-  let branchFromUrl = null;
   const treeMatch = clean.match(/^([^/]+)\/([^/]+)\/tree\/(.+)$/);
   if (treeMatch) {
     return {
@@ -136,7 +131,7 @@ function parseGithubRepo(repoInput) {
   return {
     owner: parts[0],
     repo: parts[1],
-    branch: branchFromUrl
+    branch: null
   };
 }
 
@@ -184,7 +179,6 @@ app.delete('/api/deployments', async (req, res) => {
   }
 });
 
-// نشر عبر رفع الملفات أو المجلدات
 app.post('/api/deploy', upload.array('files'), async (req, res) => {
   const startTime = Date.now();
   try {
@@ -210,7 +204,6 @@ app.post('/api/deploy', upload.array('files'), async (req, res) => {
     const targetDir = path.join(PUBLISHED_DIR, slug);
     await fsp.mkdir(targetDir, { recursive: true });
 
-    // إزالة بادئة المجلد الجذري إذا كان الرفع لمجلد كامل
     const cleanPaths = uploadedFiles.map((file, idx) => {
       const candidate = sanitizeRelativePath(rawPaths[idx] || file.originalname || `file-${idx}`);
       return candidate || `file-${idx}`;
@@ -275,7 +268,6 @@ app.post('/api/deploy', upload.array('files'), async (req, res) => {
   }
 });
 
-// نشر عبر ربط مستودع GitHub جاهز
 app.post('/api/deploy-github', async (req, res) => {
   const startTime = Date.now();
   const tempWorkDir = path.join(TMP_DIR, `gh-${crypto.randomUUID()}`);
@@ -332,7 +324,6 @@ app.post('/api/deploy-github', async (req, res) => {
       ? path.join(tempWorkDir, rootFolderEntry.name)
       : tempWorkDir;
 
-    // اختيار مجلد الإخراج إذا وُجد (مثل dist أو build أو public)، وإلا استخدام جذر المستودع
     const preferredOutDir = sanitizeRelativePath(req.body.outputDir || '');
     let sourceDir = extractedRoot;
     if (preferredOutDir && preferredOutDir !== '.' && preferredOutDir !== './') {
@@ -343,7 +334,7 @@ app.post('/api/deploy-github', async (req, res) => {
           sourceDir = candidateOut;
         }
       } catch {
-        // إذا لم يكن المجلد مبنياً بعد، نستخدم جذر المستودع
+        // Use repository root when output directory does not exist
       }
     }
 
