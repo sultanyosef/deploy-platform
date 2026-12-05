@@ -1,8 +1,8 @@
 const STORAGE_KEY = 'deployments';
 const API_BASE_URL = window.DEPLOY_API_URL || (
-  window.location.port === '3000'
-    ? window.location.origin
-    : 'http://127.0.0.1:3000'
+  window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+    ? 'http://127.0.0.1:3000'
+    : window.location.origin
 );
 
 const SEED_DEPLOYMENT = {
