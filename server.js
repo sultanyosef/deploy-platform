@@ -71,7 +71,7 @@ async function writeDeployments(list) {
   await fsp.writeFile(DEPLOYMENTS_FILE, JSON.stringify(list, null, 2), 'utf8');
 }
 
-function slugifyProjectName(name) {
+function buildBaseSlug(name) {
   const words = String(name || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
@@ -86,10 +86,24 @@ function slugifyProjectName(name) {
     }
   }
 
-  const baseSlug = dedupedWords.join('-').slice(0, 24).replace(/-+$/g, '');
-  const suffix = crypto.randomBytes(3).toString('hex');
+  return dedupedWords.join('-').slice(0, 32).replace(/-+$/g, '') || 'site';
+}
 
-  return `${baseSlug || 'site'}-${suffix}`;
+async function slugifyProjectName(name) {
+  const baseSlug = buildBaseSlug(name);
+  let candidate = baseSlug;
+  let counter = 2;
+
+  while (true) {
+    const targetDir = path.join(PUBLISHED_DIR, candidate);
+    try {
+      await fsp.access(targetDir);
+      candidate = `${baseSlug}-${counter}`;
+      counter += 1;
+    } catch {
+      return candidate;
+    }
+  }
 }
 
 function sanitizeRelativePath(relPath) {
@@ -219,7 +233,7 @@ app.post('/api/deploy', upload.array('files'), async (req, res) => {
         ? [req.body.paths]
         : [];
 
-    const slug = slugifyProjectName(projectName);
+    const slug = await slugifyProjectName(projectName);
     const targetDir = path.join(PUBLISHED_DIR, slug);
     await fsp.mkdir(targetDir, { recursive: true });
 
@@ -359,7 +373,7 @@ app.post('/api/deploy-github', async (req, res) => {
       }
     }
 
-    const slug = slugifyProjectName(projectName);
+    const slug = await slugifyProjectName(projectName);
     const targetDir = path.join(PUBLISHED_DIR, slug);
     await copyDirRecursive(sourceDir, targetDir);
 
