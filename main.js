@@ -31,6 +31,10 @@ function getAllSelectedFiles() {
   return [...selectedFolderFiles, ...selectedUploadedFiles];
 }
 
+function getGithubRepoValue() {
+  return ($('#githubRepo')?.value || '').trim();
+}
+
 function getDeploymentUrl(item) {
   if (item && item.url) return item.url;
   try {
@@ -335,14 +339,16 @@ function validateForm() {
   const name = $('#projectName').value.trim();
   const error = $('#formError');
   const allFiles = getAllSelectedFiles();
+  const githubRepo = getGithubRepoValue();
+
   if (!name) {
     error.textContent = t('messages.nameRequired');
     error.hidden = false;
     $('#projectName').focus();
     return false;
   }
-  if (!allFiles.length) {
-    error.textContent = t('messages.filesRequired');
+  if (!allFiles.length && !githubRepo) {
+    error.textContent = t('messages.filesRequired') || 'اختر ملفات المشروع أو أدخل رابط مستودع GitHub';
     error.hidden = false;
     return false;
   }
@@ -374,6 +380,7 @@ function resetUploadSections() {
   selectedUploadedFiles = [];
   if ($('#projectFiles')) $('#projectFiles').value = '';
   if ($('#projectFilePicker')) $('#projectFilePicker').value = '';
+  if ($('#githubRepo')) $('#githubRepo').value = '';
   renderSectionFiles([], '#folderSummary', '#folderFileList', '#folderHint', 'سيتم رفع الملفات الموجودة داخل المجلد');
   renderSectionFiles([], '#fileSummary', '#fileList', '#fileHint', 'يدعم ZIP وRAR و7Z وملفات الكود والصور');
 }
@@ -385,29 +392,46 @@ async function runDeploy(event) {
   const form = event.currentTarget;
   const formData = new FormData(form);
   const name = String(formData.get('projectName')).trim();
+  const githubRepo = getGithubRepoValue();
   const allFiles = getAllSelectedFiles();
-
-  const payload = new FormData();
-  payload.append('projectName', name);
-  payload.append('framework', String(formData.get('framework') || 'Static HTML'));
-  payload.append('branch', String(formData.get('branch') || 'main'));
-  payload.append('outputDir', String(formData.get('outputDir') || 'dist'));
-  payload.append('buildCommand', String(formData.get('buildCommand') || 'npm run build'));
-
-  allFiles.forEach((file) => {
-    const relativePath = file.webkitRelativePath || file.name;
-    payload.append('paths', relativePath);
-    payload.append('files', file, file.name);
-  });
 
   openDeployModal();
   setProgress(43, t('modal.building'), 1);
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/deploy`, {
-      method: 'POST',
-      body: payload
-    });
+    let response;
+    if (githubRepo) {
+      response = await fetch(`${API_BASE_URL}/api/deploy-github`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectName: name,
+          githubRepo,
+          framework: String(formData.get('framework') || 'Static HTML'),
+          branch: String(formData.get('branch') || 'main'),
+          outputDir: String(formData.get('outputDir') || 'dist'),
+          buildCommand: String(formData.get('buildCommand') || 'npm run build')
+        })
+      });
+    } else {
+      const payload = new FormData();
+      payload.append('projectName', name);
+      payload.append('framework', String(formData.get('framework') || 'Static HTML'));
+      payload.append('branch', String(formData.get('branch') || 'main'));
+      payload.append('outputDir', String(formData.get('outputDir') || 'dist'));
+      payload.append('buildCommand', String(formData.get('buildCommand') || 'npm run build'));
+
+      allFiles.forEach((file) => {
+        const relativePath = file.webkitRelativePath || file.name;
+        payload.append('paths', relativePath);
+        payload.append('files', file, file.name);
+      });
+
+      response = await fetch(`${API_BASE_URL}/api/deploy`, {
+        method: 'POST',
+        body: payload
+      });
+    }
 
     setProgress(78, t('modal.publishing'), 2);
     const result = await response.json();
@@ -529,6 +553,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupUpload();
   $('#resetButton').addEventListener('click', resetWorkspace);
   $('#projectName').addEventListener('input', () => { $('#formError').hidden = true; });
+  $('#githubRepo')?.addEventListener('input', () => { $('#formError').hidden = true; });
   await loadDeployments();
   renderDeployments();
   renderPreview();
