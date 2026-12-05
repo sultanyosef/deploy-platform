@@ -1,7 +1,7 @@
 const express = require('express');
-const cors = require('cors');
 const multer = require('multer');
-const unzipper = require('unzipper');
+const cors = require('cors');
+const AdmZip = require('adm-zip');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
@@ -11,39 +11,49 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const ROOT_DIR = __dirname;
-const FRONTEND_DIR = ROOT_DIR;
 const DATA_DIR = path.join(ROOT_DIR, 'data');
-const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
-const SITES_DIR = path.join(ROOT_DIR, 'sites');
-const DB_FILE = path.join(DATA_DIR, 'deployments.json');
-
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-fs.mkdirSync(SITES_DIR, { recursive: true });
-if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, '[]', 'utf8');
-}
+const DEPLOYMENTS_FILE = path.join(DATA_DIR, 'deployments.json');
+const PUBLISHED_DIR = path.join(ROOT_DIR, 'published');
+const TMP_DIR = path.join(ROOT_DIR, 'tmp');
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// خدمة ملفات الواجهة الأمامية
+app.use(express.static(ROOT_DIR, {
+  index: 'index.html',
+  extensions: ['html']
+}));
+
+// خدمة المشاريع المنشورة على /p/<slug>/
+app.use('/p', express.static(PUBLISHED_DIR, {
+  index: 'index.html'
+}));
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, UPLOADS_DIR),
-    filename: (req, file, cb) => {
-      const unique = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-      cb(null, `${unique}-${path.basename(file.originalname)}`);
-    }
-  }),
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 200 * 1024 * 1024,
+    fileSize: 50 * 1024 * 1024, // 50 MB لكل ملف
     files: 500
   }
 });
 
-async function readDeployments() {
+async function ensureDirs() {
+  await fsp.mkdir(DATA_DIR, { recursive: true });
+  await fsp.mkdir(PUBLISHED_DIR, { recursive: true });
+  await fsp.mkdir(TMP_DIR, { recursive: true });
   try {
-    const raw = await fsp.readFile(DB_FILE, 'utf8');
+    await fsp.access(DEPLOYMENTS_FILE);
+  } catch {
+    await fsp.writeFile(DEPLOYMENTS_FILE, JSON.stringify([], null, 2), 'utf8');
+  }
+}
+
+async function readDeployments() {
+  await ensureDirs();
+  try {
+    const raw = await fsp.readFile(DEPLOYMENTS_FILE, 'utf8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -51,74 +61,103 @@ async function readDeployments() {
   }
 }
 
-async function writeDeployments(items) {
-  await fsp.writeFile(DB_FILE, JSON.stringify(items, null, 2), 'utf8');
+async function writeDeployments(list) {
+  await ensureDirs();
+  await fsp.writeFile(DEPLOYMENTS_FILE, JSON.stringify(list, null, 2), 'utf8');
 }
 
-function slugify(input) {
-  const cleaned = String(input || 'project')
+function slugifyProjectName(name) {
+  const cleaned = String(name || 'project')
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\u0600-\u06FF-_]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
-  return cleaned || 'project';
+  const suffix = crypto.randomBytes(3).toString('hex');
+  return `${cleaned || 'project'}-${suffix}`;
 }
 
 function sanitizeRelativePath(relPath) {
   const normalized = String(relPath || '')
     .replace(/\\/g, '/')
     .replace(/^\/+/, '');
-  const parts = normalized.split('/').filter((p) => p && p !== '.' && p !== '..');
+  const parts = normalized.split('/').filter((part) => part && part !== '.' && part !== '..');
   return parts.join('/');
 }
 
-async function countFilesRecursively(dir) {
-  let count = 0;
+async function countFilesAndSize(dirPath) {
+  let filesCount = 0;
   let totalBytes = 0;
-  const entries = await fsp.readdir(dir, { withFileTypes: true });
+
+  async function walk(current) {
+    const entries = await fsp.readdir(current, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        await walk(fullPath);
+      } else if (entry.isFile()) {
+        filesCount += 1;
+        const stat = await fsp.stat(fullPath);
+        totalBytes += stat.size;
+      }
+    }
+  }
+
+  await walk(dirPath);
+  const sizeLabel = totalBytes > 1024 * 1024
+    ? `${(totalBytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(totalBytes / 1024))} KB`;
+
+  return { filesCount, sizeLabel };
+}
+
+function parseGithubRepo(repoInput) {
+  const raw = String(repoInput || '').trim();
+  if (!raw) return null;
+
+  let clean = raw
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+
+  // دعم روابط تحتوي على /tree/<branch>
+  let branchFromUrl = null;
+  const treeMatch = clean.match(/^([^/]+)\/([^/]+)\/tree\/(.+)$/);
+  if (treeMatch) {
+    return {
+      owner: treeMatch[1],
+      repo: treeMatch[2],
+      branch: treeMatch[3]
+    };
+  }
+
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length < 2) return null;
+
+  return {
+    owner: parts[0],
+    repo: parts[1],
+    branch: branchFromUrl
+  };
+}
+
+async function copyDirRecursive(src, dest) {
+  await fsp.mkdir(dest, { recursive: true });
+  const entries = await fsp.readdir(src, { withFileTypes: true });
   for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
     if (entry.isDirectory()) {
-      const sub = await countFilesRecursively(fullPath);
-      count += sub.count;
-      totalBytes += sub.totalBytes;
+      await copyDirRecursive(srcPath, destPath);
     } else if (entry.isFile()) {
-      count += 1;
-      const stat = await fsp.stat(fullPath);
-      totalBytes += stat.size;
+      await fsp.copyFile(srcPath, destPath);
     }
   }
-  return { count, totalBytes };
 }
 
-async function extractZipToDir(zipPath, targetDir) {
-  await new Promise((resolve, reject) => {
-    fs.createReadStream(zipPath)
-      .pipe(unzipper.Extract({ path: targetDir }))
-      .on('close', resolve)
-      .on('error', reject);
-  });
-}
-
-async function findIndexRoot(siteDir) {
-  const directIndex = path.join(siteDir, 'index.html');
-  if (fs.existsSync(directIndex)) return siteDir;
-
-  const entries = await fsp.readdir(siteDir, { withFileTypes: true });
-  const dirs = entries.filter((e) => e.isDirectory());
-  if (dirs.length === 1) {
-    const nestedDir = path.join(siteDir, dirs[0].name);
-    if (fs.existsSync(path.join(nestedDir, 'index.html'))) {
-      return nestedDir;
-    }
-  }
-  return siteDir;
-}
-
-function formatSize(bytes) {
-  if (!bytes || bytes <= 0) return '1 KB';
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+function getBaseUrl(req) {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.get('host');
+  return `${proto}://${host}`;
 }
 
 app.get('/api/health', (req, res) => {
@@ -126,128 +165,226 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/deployments', async (req, res) => {
-  const items = await readDeployments();
-  res.json({ deployments: items });
+  try {
+    const list = await readDeployments();
+    res.json({ deployments: list });
+  } catch (error) {
+    res.status(500).json({ error: 'تعذر قراءة سجل عمليات النشر' });
+  }
 });
 
 app.delete('/api/deployments', async (req, res) => {
-  await writeDeployments([]);
-  const entries = await fsp.readdir(SITES_DIR, { withFileTypes: true });
-  for (const entry of entries) {
-    await fsp.rm(path.join(SITES_DIR, entry.name), { recursive: true, force: true });
+  try {
+    await writeDeployments([]);
+    await fsp.rm(PUBLISHED_DIR, { recursive: true, force: true });
+    await fsp.mkdir(PUBLISHED_DIR, { recursive: true });
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: 'تعذر مسح سجل النشر' });
   }
-  res.json({ ok: true });
 });
 
+// نشر عبر رفع الملفات أو المجلدات
 app.post('/api/deploy', upload.array('files'), async (req, res) => {
-  const startedAt = Date.now();
-  const uploadedFiles = Array.isArray(req.files) ? req.files : [];
-  const rawPaths = Array.isArray(req.body.paths)
-    ? req.body.paths
-    : req.body.paths
-      ? [req.body.paths]
-      : [];
-
+  const startTime = Date.now();
   try {
-    const projectName = String(req.body.projectName || '').trim() || 'مشروع جديد';
-    const framework = String(req.body.framework || 'Static HTML').trim();
-    const branch = String(req.body.branch || 'main').trim() || 'main';
-    const outputDir = String(req.body.outputDir || 'dist').trim() || 'dist';
-    const buildCommand = String(req.body.buildCommand || 'npm run build').trim() || 'npm run build';
+    await ensureDirs();
 
-    if (!uploadedFiles.length) {
-      return res.status(400).json({ error: 'لم يتم استلام أي ملفات للمشروع.' });
+    const projectName = String(req.body.projectName || '').trim();
+    if (!projectName) {
+      return res.status(400).json({ error: 'اسم المشروع مطلوب' });
     }
 
-    const id = `${slugify(projectName)}-${crypto.randomBytes(3).toString('hex')}`;
-    const siteDir = path.join(SITES_DIR, id);
-    await fsp.mkdir(siteDir, { recursive: true });
+    const uploadedFiles = req.files || [];
+    if (!uploadedFiles.length) {
+      return res.status(400).json({ error: 'لم يتم استلام أي ملفات للنشر' });
+    }
+
+    const rawPaths = Array.isArray(req.body.paths)
+      ? req.body.paths
+      : req.body.paths
+        ? [req.body.paths]
+        : [];
+
+    const slug = slugifyProjectName(projectName);
+    const targetDir = path.join(PUBLISHED_DIR, slug);
+    await fsp.mkdir(targetDir, { recursive: true });
+
+    // إزالة بادئة المجلد الجذري إذا كان الرفع لمجلد كامل
+    const cleanPaths = uploadedFiles.map((file, idx) => {
+      const candidate = sanitizeRelativePath(rawPaths[idx] || file.originalname || `file-${idx}`);
+      return candidate || `file-${idx}`;
+    });
+
+    const firstSegments = cleanPaths
+      .map((p) => p.split('/')[0])
+      .filter(Boolean);
+    const uniqueFirstSegments = new Set(firstSegments);
+    const stripRootFolder =
+      cleanPaths.some((p) => p.includes('/')) && uniqueFirstSegments.size === 1;
 
     for (let i = 0; i < uploadedFiles.length; i += 1) {
       const file = uploadedFiles[i];
-      const rel = sanitizeRelativePath(rawPaths[i] || file.originalname) || path.basename(file.originalname);
-      const isZip = /\.zip$/i.test(file.originalname) || /\.zip$/i.test(rel);
-
-      if (isZip) {
-        await extractZipToDir(file.path, siteDir);
-      } else {
-        const destPath = path.join(siteDir, rel);
-        await fsp.mkdir(path.dirname(destPath), { recursive: true });
-        await fsp.copyFile(file.path, destPath);
+      let rel = cleanPaths[i];
+      if (stripRootFolder) {
+        const parts = rel.split('/');
+        parts.shift();
+        rel = parts.join('/') || file.originalname;
       }
 
-      await fsp.unlink(file.path).catch(() => {});
+      const safeRel = sanitizeRelativePath(rel);
+      if (!safeRel) continue;
+
+      const destFile = path.join(targetDir, safeRel);
+      const resolvedTarget = path.resolve(targetDir);
+      const resolvedDest = path.resolve(destFile);
+      if (!resolvedDest.startsWith(resolvedTarget + path.sep)) continue;
+
+      await fsp.mkdir(path.dirname(resolvedDest), { recursive: true });
+      await fsp.writeFile(resolvedDest, file.buffer);
     }
 
-    const rootToServe = await findIndexRoot(siteDir);
-    const stats = await countFilesRecursively(rootToServe);
-
-    const hasIndex = fs.existsSync(path.join(rootToServe, 'index.html'));
-    if (!hasIndex) {
-      const list = await fsp.readdir(rootToServe);
-      const links = list
-        .map((name) => `<li><a href="./${encodeURIComponent(name)}">${name}</a></li>`)
-        .join('');
-      const fallbackHtml = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"><title>${projectName}</title></head>
-<body style="font-family:sans-serif;padding:2rem;">
-  <h1>${projectName}</h1>
-  <p>تم رفع الملفات بنجاح، لكن لم يُعثر على ملف <code>index.html</code> في الجذر.</p>
-  <ul>${links}</ul>
-</body>
-</html>`;
-      await fsp.writeFile(path.join(rootToServe, 'index.html'), fallbackHtml, 'utf8');
-    }
-
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-    const url = `${baseUrl}/p/${id}/`;
-    const buildTime = Math.max(1, Math.round((Date.now() - startedAt) / 1000) || 2);
+    const { filesCount, sizeLabel } = await countFilesAndSize(targetDir);
+    const buildTime = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const url = `${getBaseUrl(req)}/p/${slug}/`;
 
     const deployment = {
-      id,
+      id: `dep-${crypto.randomUUID()}`,
       name: projectName,
-      framework,
-      branch,
-      outputDir,
-      buildCommand,
-      files: stats.count || uploadedFiles.length,
-      size: formatSize(stats.totalBytes),
+      framework: String(req.body.framework || 'Static HTML'),
+      branch: String(req.body.branch || 'main'),
+      outputDir: String(req.body.outputDir || 'dist'),
+      buildCommand: String(req.body.buildCommand || 'npm run build'),
+      sourceType: 'upload',
+      files: filesCount,
+      size: sizeLabel,
       url,
       createdAt: new Date().toISOString(),
       buildTime,
       status: 'success'
     };
 
-    const current = await readDeployments();
-    current.unshift(deployment);
-    await writeDeployments(current);
+    const list = await readDeployments();
+    list.unshift(deployment);
+    await writeDeployments(list);
 
     return res.status(201).json({ deployment });
-  } catch (err) {
-    for (const file of uploadedFiles) {
-      await fsp.unlink(file.path).catch(() => {});
+  } catch (error) {
+    console.error('Deploy error:', error);
+    return res.status(500).json({ error: error.message || 'حدث خطأ أثناء نشر المشروع' });
+  }
+});
+
+// نشر عبر ربط مستودع GitHub جاهز
+app.post('/api/deploy-github', async (req, res) => {
+  const startTime = Date.now();
+  const tempWorkDir = path.join(TMP_DIR, `gh-${crypto.randomUUID()}`);
+
+  try {
+    await ensureDirs();
+
+    const parsedRepo = parseGithubRepo(req.body.githubRepo);
+    if (!parsedRepo) {
+      return res.status(400).json({ error: 'أدخل رابط مستودع GitHub صحيحاً مثل https://github.com/user/repo' });
     }
-    return res.status(500).json({ error: err.message || 'حدث خطأ أثناء تجهيز المشروع.' });
+
+    const projectName = String(req.body.projectName || '').trim() || parsedRepo.repo;
+    const requestedBranch = String(req.body.branch || '').trim();
+    const branchesToTry = Array.from(
+      new Set([
+        parsedRepo.branch,
+        requestedBranch,
+        'main',
+        'master'
+      ].filter(Boolean))
+    );
+
+    let zipBuffer = null;
+    let usedBranch = null;
+    let lastStatus = 404;
+
+    for (const branchName of branchesToTry) {
+      const archiveUrl = `https://codeload.github.com/${encodeURIComponent(parsedRepo.owner)}/${encodeURIComponent(parsedRepo.repo)}/zip/refs/heads/${encodeURIComponent(branchName)}`;
+      const response = await fetch(archiveUrl);
+      lastStatus = response.status;
+      if (response.ok) {
+        const arrayBuffer = await response.arrayBuffer();
+        zipBuffer = Buffer.from(arrayBuffer);
+        usedBranch = branchName;
+        break;
+      }
+    }
+
+    if (!zipBuffer) {
+      const reason = lastStatus === 404
+        ? 'تعذر العثور على المستودع أو الفرع، تأكد أن المستودع عام (Public) وأن الرابط والفرع صحيحان.'
+        : `تعذر تحميل المستودع من GitHub (رمز الحالة ${lastStatus}).`;
+      return res.status(400).json({ error: reason });
+    }
+
+    await fsp.mkdir(tempWorkDir, { recursive: true });
+    const zip = new AdmZip(zipBuffer);
+    zip.extractAllTo(tempWorkDir, true);
+
+    const extractedEntries = await fsp.readdir(tempWorkDir, { withFileTypes: true });
+    const rootFolderEntry = extractedEntries.find((e) => e.isDirectory());
+    const extractedRoot = rootFolderEntry
+      ? path.join(tempWorkDir, rootFolderEntry.name)
+      : tempWorkDir;
+
+    // اختيار مجلد الإخراج إذا وُجد (مثل dist أو build أو public)، وإلا استخدام جذر المستودع
+    const preferredOutDir = sanitizeRelativePath(req.body.outputDir || '');
+    let sourceDir = extractedRoot;
+    if (preferredOutDir && preferredOutDir !== '.' && preferredOutDir !== './') {
+      const candidateOut = path.join(extractedRoot, preferredOutDir);
+      try {
+        const stat = await fsp.stat(candidateOut);
+        if (stat.isDirectory()) {
+          sourceDir = candidateOut;
+        }
+      } catch {
+        // إذا لم يكن المجلد مبنياً بعد، نستخدم جذر المستودع
+      }
+    }
+
+    const slug = slugifyProjectName(projectName);
+    const targetDir = path.join(PUBLISHED_DIR, slug);
+    await copyDirRecursive(sourceDir, targetDir);
+
+    const { filesCount, sizeLabel } = await countFilesAndSize(targetDir);
+    const buildTime = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const url = `${getBaseUrl(req)}/p/${slug}/`;
+
+    const deployment = {
+      id: `dep-${crypto.randomUUID()}`,
+      name: projectName,
+      framework: String(req.body.framework || 'Static HTML'),
+      branch: usedBranch || 'main',
+      outputDir: String(req.body.outputDir || 'dist'),
+      buildCommand: String(req.body.buildCommand || 'npm run build'),
+      sourceType: 'github',
+      repoUrl: `https://github.com/${parsedRepo.owner}/${parsedRepo.repo}`,
+      files: filesCount,
+      size: sizeLabel,
+      url,
+      createdAt: new Date().toISOString(),
+      buildTime,
+      status: 'success'
+    };
+
+    const list = await readDeployments();
+    list.unshift(deployment);
+    await writeDeployments(list);
+
+    return res.status(201).json({ deployment });
+  } catch (error) {
+    console.error('GitHub deploy error:', error);
+    return res.status(500).json({ error: error.message || 'تعذر سحب مستودع GitHub ونشره' });
+  } finally {
+    await fsp.rm(tempWorkDir, { recursive: true, force: true }).catch(() => {});
   }
 });
 
-app.use('/p/:id', async (req, res, next) => {
-  const id = String(req.params.id || '').replace(/[^a-zA-Z0-9\u0600-\u06FF-_]/g, '');
-  const baseSiteDir = path.join(SITES_DIR, id);
-  if (!fs.existsSync(baseSiteDir)) {
-    return res.status(404).send('المشروع غير موجود');
-  }
-  const serveRoot = await findIndexRoot(baseSiteDir);
-  return express.static(serveRoot, { index: ['index.html'] })(req, res, next);
-});
-
-app.use(express.static(FRONTEND_DIR));
-
-app.get('/', (req, res) => {
-  res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
-});
-
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Deploy server running on http://127.0.0.1:${PORT}`);
 });
