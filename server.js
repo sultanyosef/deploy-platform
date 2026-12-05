@@ -117,7 +117,8 @@ async function findIndexRoot(siteDir) {
 
 function formatSize(bytes) {
   if (!bytes || bytes <= 0) return '1 KB';
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`; return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 app.get('/api/health', (req, res) => {
@@ -193,3 +194,60 @@ app.post('/api/deploy', upload.array('files'), async (req, res) => {
 <body style="font-family:sans-serif;padding:2rem;">
   <h1>${projectName}</h1>
   <p>تم رفع الملفات بنجاح، لكن لم يُعثر على ملف <code>index.html</code> في الجذر.</p>
+  <ul>${links}</ul>
+</body>
+</html>`;
+      await fsp.writeFile(path.join(rootToServe, 'index.html'), fallbackHtml, 'utf8');
+    }
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const url = `${baseUrl}/p/${id}/`;
+    const buildTime = Math.max(1, Math.round((Date.now() - startedAt) / 1000) || 2);
+
+    const deployment = {
+      id,
+      name: projectName,
+      framework,
+      branch,
+      outputDir,
+      buildCommand,
+      files: stats.count || uploadedFiles.length,
+      size: formatSize(stats.totalBytes),
+      url,
+      createdAt: new Date().toISOString(),
+      buildTime,
+      status: 'success'
+    };
+
+    const current = await readDeployments();
+    current.unshift(deployment);
+    await writeDeployments(current);
+
+    return res.status(201).json({ deployment });
+  } catch (err) {
+    for (const file of uploadedFiles) {
+      await fsp.unlink(file.path).catch(() => {});
+    }
+    return res.status(500).json({ error: err.message || 'حدث خطأ أثناء تجهيز المشروع.' });
+  }
+});
+
+app.use('/p/:id', async (req, res, next) => {
+  const id = String(req.params.id || '').replace(/[^a-zA-Z0-9\u0600-\u06FF-_]/g, '');
+  const baseSiteDir = path.join(SITES_DIR, id);
+  if (!fs.existsSync(baseSiteDir)) {
+    return res.status(404).send('المشروع غير موجود');
+  }
+  const serveRoot = await findIndexRoot(baseSiteDir);
+  return express.static(serveRoot, { index: ['index.html'] })(req, res, next);
+});
+
+app.use(express.static(FRONTEND_DIR));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`Deploy server running on http://127.0.0.1:${PORT}`);
+});
