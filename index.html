@@ -4,9 +4,133 @@
   <meta name="google-site-verification" content="09tCmMNRmX2jm3DHYiGxN0aeTkBbgbo2nQ6kTkOGzIc" />
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta id="metaDescription" name="description" content="رابط نشر — منصة سريعة لنشر مشاريعك الثابتة ومستودعات GitHub والحصول على رابط معاينة مباشر وجاهز للمشاركة خلال دقائق.">
   <meta name="theme-color" content="#f7f8f5">
-  <title>رابط نشر</title>
+  <title data-i18n="app.name">رابط نشر</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .lang-switch-btn {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .lang-switch-btn:hover {
+      background: #eef2f6;
+    }
+    .site-footer {
+      margin-top: 40px;
+      padding: 18px 0 28px;
+      border-top: 1px solid rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .footer-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .info-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .info-modal-backdrop[hidden] {
+      display: none;
+    }
+    .info-modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .info-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    .info-modal-close {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .info-modal-body h3 {
+      margin: 14px 0 6px;
+      font-size: 1rem;
+    }
+    .info-modal-body p {
+      margin: 0 0 10px;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .contact-email-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+    .contact-email-box strong {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .contact-action-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      background: #0f172a;
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .contact-action-btn.secondary {
+      background: #ffffff;
+      color: #0f172a;
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -16,6 +140,7 @@
         <span class="brand-name" data-i18n="app.name">رابط نشر</span>
       </a>
       <div class="topbar-actions">
+        <button id="langSwitchButton" class="lang-switch-btn" type="button">English</button>
         <span class="status-pill"><span class="status-dot"></span><span data-i18n="header.standalone">يعمل بشكل مستقل</span></span>
         <button id="resetButton" class="icon-button" type="button" data-i18n-title="header.resetTitle" aria-label="إعادة ضبط البيانات">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M3 9a9 9 0 0 1 1.3-3.7"/></svg>
@@ -56,7 +181,7 @@
             <label class="field-label" for="projectName" data-i18n="form.nameLabel">اسم المشروع</label>
             <input id="projectName" name="projectName" class="text-input" type="text" maxlength="42" data-i18n-placeholder="form.namePlaceholder" placeholder="مثال: متجر الورد" autocomplete="off" required>
 
-            <label class="field-label" for="githubRepo">رابط مستودع GitHub</label>
+            <label class="field-label" for="githubRepo" data-i18n="form.repoLabel">رابط مستودع GitHub</label>
             <input id="githubRepo" name="githubRepo" class="text-input code-input" type="url" dir="ltr" placeholder="https://github.com/username/repository" autocomplete="off">
 
             <label class="field-label" for="framework" data-i18n="form.frameworkLabel">إطار العمل</label>
@@ -124,7 +249,7 @@
             <svg class="guide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
           </div>
           <ol class="steps-list">
-            <li><span class="step-number">1</span><div><strong data-i18n="guide.step1Title">أدخل رابط GitHub</strong><p>أو اختر ملفات مشروعك عند الحاجة.</p></div></li>
+            <li><span class="step-number">1</span><div><strong data-i18n="guide.step1Title">أدخل رابط GitHub</strong><p data-i18n="guide.step1Text">أو اختر ملفات مشروعك عند الحاجة.</p></div></li>
             <li><span class="step-number">2</span><div><strong data-i18n="guide.step2Title">راجع الإعدادات</strong><p data-i18n="guide.step2Text">سنملأ الإعدادات الشائعة تلقائياً.</p></div></li>
             <li><span class="step-number">3</span><div><strong data-i18n="guide.step3Title">شارك الرابط</strong><p data-i18n="guide.step3Text">انسخ رابط المعاينة مع فريقك.</p></div></li>
           </ol>
@@ -146,6 +271,14 @@
         <div id="previewFrameWrap" class="preview-frame-wrap" hidden><iframe id="previewFrame" title="معاينة المشروع" sandbox="allow-scripts"></iframe></div>
         <div id="previewFallback" class="preview-fallback" hidden><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><h3 data-i18n="preview.fallbackTitle">تم تجهيز رابط المشروع</h3><p data-i18n="preview.fallbackText">هذا المشروع يحتاج بيئة بناء خارجية لعرضه بالكامل، لكن رابط المعاينة يعمل ويمكن مشاركته.</p></div>
       </section>
+
+      <footer class="site-footer">
+        <span data-i18n="footer.copy">رابط نشر — خدمة نشر المشاريع</span>
+        <div class="footer-actions">
+          <button id="openPrivacyButton" class="footer-link-btn" type="button" data-i18n="footer.privacy">سياسة الخصوصية</button>
+          <button id="openContactButton" class="footer-link-btn" type="button" data-i18n="footer.contact">اتصل بنا</button>
+        </div>
+      </footer>
     </main>
 
     <div id="deployModal" class="modal-backdrop" hidden>
@@ -158,8 +291,297 @@
       </section>
     </div>
 
+    <div id="infoModal" class="info-modal-backdrop" hidden>
+      <section class="info-modal-card" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+        <div class="info-modal-header">
+          <h2 id="infoModalTitle">سياسة الخصوصية</h2>
+          <button id="closeInfoModalButton" class="info-modal-close" type="button" data-i18n="modal.close">إغلاق</button>
+        </div>
+
+        <div id="privacyContent" class="info-modal-body">
+          <h3 data-i18n="privacy.h1">1. البيانات التي تتم معالجتها</h3>
+          <p data-i18n="privacy.p1">نستخدم اسم المشروع والملفات المرفوعة أو رابط مستودع GitHub العام فقط لإنشاء رابط المعاينة وحفظ بيانات النشر الأساسية مثل الاسم وتاريخ النشر والرابط.</p>
+
+          <h3 data-i18n="privacy.h2">2. استخدام البيانات ومشاركتها</h3>
+          <p data-i18n="privacy.p2">تُستخدم بيانات النشر لتشغيل الخدمة وعرض المشاريع المنشورة ولا تُباع لأطراف ثالثة لأغراض إعلانية.</p>
+
+          <h3 data-i18n="privacy.h3">3. مسؤولية المحتوى والأمان</h3>
+          <p data-i18n="privacy.p3">يتحمل المستخدم مسؤولية المحتوى المنشور، ويُفضل عدم رفع مفاتيح سرية أو بيانات حساسة ضمن الملفات العامة.</p>
+
+          <h3 data-i18n="privacy.h4">4. التواصل وحذف البيانات</h3>
+          <p data-i18n="privacy.p4">للاستفسارات أو طلبات حذف البيانات، تواصل معنا عبر البريد الإلكتروني: sula62011@gmail.com.</p>
+        </div>
+
+        <div id="contactContent" class="info-modal-body" hidden>
+          <p data-i18n="contact.desc">للدعم الفني، الاستفسارات، أو طلبات التواصل المباشر، يمكنك مراسلتنا عبر البريد الإلكتروني التالي:</p>
+          <div class="contact-email-box">
+            <strong>sula62011@gmail.com</strong>
+            <a class="contact-action-btn" href="mailto:sula62011@gmail.com" data-i18n="contact.send">إرسال بريد</a>
+            <button id="copySupportEmailButton" class="contact-action-btn secondary" type="button" data-i18n="contact.copy">نسخ البريد</button>
+          </div>
+          <p id="supportCopyFeedback" style="margin-top:8px;font-size:0.88rem;"></p>
+        </div>
+      </section>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
+
+  <script>
+    (function () {
+      const i18nDict = {
+        ar: {
+          'meta.description': 'رابط نشر — منصة سريعة لنشر مشاريعك الثابتة ومستودعات GitHub والحصول على رابط معاينة مباشر وجاهز للمشاركة خلال دقائق.',
+          'app.name': 'رابط نشر',
+          'lang.toggle': 'English',
+          'header.standalone': 'يعمل بشكل مستقل',
+          'header.resetTitle': 'إعادة ضبط البيانات',
+          'hero.eyebrow': 'من الكود إلى رابط',
+          'hero.title': 'انشر مشروعك في دقائق.',
+          'hero.subtitle': 'اربط مستودع GitHub أو ارفع ملفات مشروعك، اختر إعدادات البناء، واحصل على رابط معاينة جاهز للمشاركة.',
+          'hero.badge': 'نشر بسيط وآمن',
+          'stats.projects': 'المشاريع',
+          'stats.projectsNote': 'في مساحة العمل',
+          'stats.live': 'النشطة الآن',
+          'stats.liveNote': 'روابط قابلة للمشاركة',
+          'stats.builds': 'متوسط البناء',
+          'stats.buildsNote': 'آخر عمليات النشر',
+          'form.kicker': 'مشروع جديد',
+          'form.title': 'ابدأ عملية النشر',
+          'form.nameLabel': 'اسم المشروع',
+          'form.namePlaceholder': 'مثال: متجر الورد',
+          'form.repoLabel': 'رابط مستودع GitHub',
+          'form.frameworkLabel': 'إطار العمل',
+          'form.branchLabel': 'الفرع',
+          'form.outputLabel': 'مجلد الإخراج',
+          'form.commandLabel': 'أمر البناء',
+          'form.folderKicker': 'رفع مجلد',
+          'form.folderOnly': 'اختياري عند عدم استخدام رابط GitHub',
+          'form.folderTitle': 'اختر مجلد المشروع',
+          'form.folderHint': 'سيتم رفع الملفات الموجودة داخل المجلد',
+          'form.browseFolder': 'اختيار مجلد',
+          'form.filesKicker': 'رفع ملفات',
+          'form.filesOnly': 'اختياري عند عدم استخدام رابط GitHub',
+          'form.filesTitle': 'اختر ملفات المشروع',
+          'form.filesHint': 'يدعم ZIP وRAR و7Z وملفات الكود والصور',
+          'form.browseFiles': 'اختيار ملفات',
+          'form.deploy': 'نشر المشروع',
+          'guide.kicker': 'كيف يعمل؟',
+          'guide.title': 'ثلاث خطوات فقط',
+          'guide.step1Title': 'أدخل رابط GitHub',
+          'guide.step1Text': 'أو اختر ملفات مشروعك عند الحاجة.',
+          'guide.step2Title': 'راجع الإعدادات',
+          'guide.step2Text': 'سنملأ الإعدادات الشائعة تلقائياً.',
+          'guide.step3Title': 'شارك الرابط',
+          'guide.step3Text': 'انسخ رابط المعاينة مع فريقك.',
+          'guide.tip': 'يمكنك تعديل الإعدادات وإعادة النشر في أي وقت.',
+          'history.kicker': 'مساحة العمل',
+          'history.title': 'عمليات النشر الأخيرة',
+          'history.emptyTitle': 'لا توجد عمليات نشر بعد',
+          'history.emptyText': 'اربط مستودع GitHub أو ارفع مشروعك الأول وسيظهر هنا.',
+          'preview.back': 'العودة إلى مساحة العمل',
+          'preview.live': 'المعاينة متاحة',
+          'preview.kicker': 'رابط المشروع',
+          'preview.title': 'معاينة المشروع',
+          'preview.copy': 'نسخ الرابط',
+          'preview.open': 'فتح الرابط',
+          'preview.frameworkLabel': 'إطار العمل',
+          'preview.filesLabel': 'الملفات',
+          'preview.commandLabel': 'أمر البناء',
+          'preview.fallbackTitle': 'تم تجهيز رابط المشروع',
+          'preview.fallbackText': 'هذا المشروع يحتاج بيئة بناء خارجية لعرضه بالكامل، لكن رابط المعاينة يعمل ويمكن مشاركته.',
+          'modal.label': 'جارٍ تجهيز مشروعك',
+          'modal.title': 'نبني رابطك الآن',
+          'modal.start': 'نقرأ الملفات ونراجع الإعدادات...',
+          'modal.step1': 'تحضير',
+          'modal.step2': 'بناء',
+          'modal.step3': 'نشر',
+          'modal.close': 'إغلاق',
+          'footer.copy': 'رابط نشر — خدمة نشر المشاريع',
+          'footer.privacy': 'سياسة الخصوصية',
+          'footer.contact': 'اتصل بنا',
+          'privacy.title': 'سياسة الخصوصية',
+          'privacy.h1': '1. البيانات التي تتم معالجتها',
+          'privacy.p1': 'نستخدم اسم المشروع والملفات المرفوعة أو رابط مستودع GitHub العام فقط لإنشاء رابط المعاينة وحفظ بيانات النشر الأساسية مثل الاسم وتاريخ النشر والرابط.',
+          'privacy.h2': '2. استخدام البيانات ومشاركتها',
+          'privacy.p2': 'تُستخدم بيانات النشر لتشغيل الخدمة وعرض المشاريع المنشورة ولا تُباع لأطراف ثالثة لأغراض إعلانية.',
+          'privacy.h3': '3. مسؤولية المحتوى والأمان',
+          'privacy.p3': 'يتحمل المستخدم مسؤولية المحتوى المنشور، ويُفضل عدم رفع مفاتيح سرية أو بيانات حساسة ضمن الملفات العامة.',
+          'privacy.h4': '4. التواصل وحذف البيانات',
+          'privacy.p4': 'للاستفسارات أو طلبات حذف البيانات، تواصل معنا عبر البريد الإلكتروني: sula62011@gmail.com.',
+          'contact.title': 'اتصل بنا',
+          'contact.desc': 'للدعم الفني، الاستفسارات، أو طلبات التواصل المباشر، يمكنك مراسلتنا عبر البريد الإلكتروني التالي:',
+          'contact.send': 'إرسال بريد',
+          'contact.copy': 'نسخ البريد',
+          'contact.copied': 'تم نسخ البريد: sula62011@gmail.com'
+        },
+        en: {
+          'meta.description': 'Publish Link — A fast platform to deploy static projects and GitHub repositories and get a live shareable preview URL in minutes.',
+          'app.name': 'Publish Link',
+          'lang.toggle': 'العربية',
+          'header.standalone': 'Standalone mode',
+          'header.resetTitle': 'Reset workspace data',
+          'hero.eyebrow': 'From code to live link',
+          'hero.title': 'Deploy your project in minutes.',
+          'hero.subtitle': 'Connect a GitHub repository or upload your project files, configure build options, and get a shareable preview URL.',
+          'hero.badge': 'Simple & secure deploy',
+          'stats.projects': 'Projects',
+          'stats.projectsNote': 'In workspace',
+          'stats.live': 'Active now',
+          'stats.liveNote': 'Shareable links',
+          'stats.builds': 'Avg. build',
+          'stats.buildsNote': 'Recent deployments',
+          'form.kicker': 'New project',
+          'form.title': 'Start deployment',
+          'form.nameLabel': 'Project Name',
+          'form.namePlaceholder': 'Example: Rose Store',
+          'form.repoLabel': 'GitHub Repository URL',
+          'form.frameworkLabel': 'Framework',
+          'form.branchLabel': 'Branch',
+          'form.outputLabel': 'Output Directory',
+          'form.commandLabel': 'Build Command',
+          'form.folderKicker': 'Upload folder',
+          'form.folderOnly': 'Optional when not using a GitHub URL',
+          'form.folderTitle': 'Choose project folder',
+          'form.folderHint': 'Files inside the selected folder will be uploaded',
+          'form.browseFolder': 'Choose folder',
+          'form.filesKicker': 'Upload files',
+          'form.filesOnly': 'Optional when not using a GitHub URL',
+          'form.filesTitle': 'Choose project files',
+          'form.filesHint': 'Supports ZIP, RAR, 7Z, code files, and images',
+          'form.browseFiles': 'Choose files',
+          'form.deploy': 'Deploy Project',
+          'guide.kicker': 'How it works',
+          'guide.title': 'Three simple steps',
+          'guide.step1Title': 'Enter GitHub URL',
+          'guide.step1Text': 'Or choose your project files when needed.',
+          'guide.step2Title': 'Review settings',
+          'guide.step2Text': 'Common settings are filled automatically.',
+          'guide.step3Title': 'Share the link',
+          'guide.step3Text': 'Copy the live preview link with your team.',
+          'guide.tip': 'You can update settings and redeploy anytime.',
+          'history.kicker': 'Workspace',
+          'history.title': 'Recent deployments',
+          'history.emptyTitle': 'No deployments yet',
+          'history.emptyText': 'Connect a GitHub repository or upload your first project to see it here.',
+          'preview.back': 'Back to workspace',
+          'preview.live': 'Preview live',
+          'preview.kicker': 'Project link',
+          'preview.title': 'Project Preview',
+          'preview.copy': 'Copy link',
+          'preview.open': 'Open link',
+          'preview.frameworkLabel': 'Framework',
+          'preview.filesLabel': 'Files',
+          'preview.commandLabel': 'Build command',
+          'preview.fallbackTitle': 'Project link is ready',
+          'preview.fallbackText': 'This project requires an external build environment to render fully, while its preview URL is ready to share.',
+          'modal.label': 'Preparing your project',
+          'modal.title': 'Building your link now',
+          'modal.start': 'Reading files and checking settings...',
+          'modal.step1': 'Prepare',
+          'modal.step2': 'Build',
+          'modal.step3': 'Deploy',
+          'modal.close': 'Close',
+          'footer.copy': 'Publish Link — Project deployment service',
+          'footer.privacy': 'Privacy Policy',
+          'footer.contact': 'Contact Us',
+          'privacy.title': 'Privacy Policy',
+          'privacy.h1': '1. Data We Process',
+          'privacy.p1': 'We process your project name, uploaded files, or public GitHub repository URL solely to create your preview URL and store basic deployment metadata such as name, timestamp, and link.',
+          'privacy.h2': '2. How Data Is Used',
+          'privacy.p2': 'Deployment data is used to operate the service and serve published projects, and is never sold to third parties for advertising.',
+          'privacy.h3': '3. Content Responsibility & Security',
+          'privacy.p3': 'You are responsible for published content, and you should avoid placing secrets or sensitive credentials inside public files.',
+          'privacy.h4': '4. Contact & Data Removal',
+          'privacy.p4': 'For inquiries or data removal requests, contact us at: sula62011@gmail.com.',
+          'contact.title': 'Contact Us',
+          'contact.desc': 'For technical support, inquiries, or direct contact, email us at:',
+          'contact.send': 'Send Email',
+          'contact.copy': 'Copy Email',
+          'contact.copied': 'Email copied: sula62011@gmail.com'
+        }
+      };
+
+      let activeLang = localStorage.getItem('publish_link_lang') || 'ar';
+      let activeModalMode = 'privacy';
+
+      function applyLang(lang) {
+        activeLang = lang === 'en' ? 'en' : 'ar';
+        localStorage.setItem('publish_link_lang', activeLang);
+        document.documentElement.lang = activeLang;
+        document.documentElement.dir = activeLang === 'ar' ? 'rtl' : 'ltr';
+
+        const dict = i18nDict[activeLang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (dict[key]) el.placeholder = dict[key];
+        });
+
+        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-title');
+          if (dict[key]) el.title = dict[key];
+        });
+
+        document.getElementById('langSwitchButton').textContent = dict['lang.toggle'];
+        document.getElementById('infoModalTitle').textContent =
+          activeModalMode === 'contact' ? dict['contact.title'] : dict['privacy.title'];
+
+        const metaDesc = document.getElementById('metaDescription');
+        if (metaDesc && dict['meta.description']) {
+          metaDesc.setAttribute('content', dict['meta.description']);
+        }
+      }
+
+      const infoModal = document.getElementById('infoModal');
+      const privacyContent = document.getElementById('privacyContent');
+      const contactContent = document.getElementById('contactContent');
+      const infoModalTitle = document.getElementById('infoModalTitle');
+
+      function openInfoModal(mode) {
+        activeModalMode = mode === 'contact' ? 'contact' : 'privacy';
+        const dict = i18nDict[activeLang];
+        privacyContent.hidden = activeModalMode !== 'privacy';
+        contactContent.hidden = activeModalMode !== 'contact';
+        infoModalTitle.textContent = activeModalMode === 'contact' ? dict['contact.title'] : dict['privacy.title'];
+        document.getElementById('supportCopyFeedback').textContent = '';
+        infoModal.hidden = false;
+      }
+
+      function closeInfoModal() {
+        infoModal.hidden = true;
+      }
+
+      document.getElementById('langSwitchButton').addEventListener('click', () => {
+        applyLang(activeLang === 'ar' ? 'en' : 'ar');
+      });
+
+      document.getElementById('openPrivacyButton').addEventListener('click', () => openInfoModal('privacy'));
+      document.getElementById('openContactButton').addEventListener('click', () => openInfoModal('contact'));
+      document.getElementById('closeInfoModalButton').addEventListener('click', closeInfoModal);
+
+      infoModal.addEventListener('click', (e) => {
+        if (e.target === infoModal) closeInfoModal();
+      });
+
+      document.getElementById('copySupportEmailButton').addEventListener('click', async () => {
+        const email = 'sula62011@gmail.com';
+        const feedback = document.getElementById('supportCopyFeedback');
+        try {
+          await navigator.clipboard.writeText(email);
+          feedback.textContent = i18nDict[activeLang]['contact.copied'];
+        } catch {
+          feedback.textContent = email;
+        }
+      });
+
+      applyLang(activeLang);
+    })();
+  </script>
   <script src="main.js"></script>
 </body>
 </html>
