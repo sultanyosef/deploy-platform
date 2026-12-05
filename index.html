@@ -28,7 +28,7 @@
         <div>
           <p class="eyebrow" data-i18n="hero.eyebrow">من الكود إلى رابط</p>
           <h1 data-i18n="hero.title">انشر مشروعك في دقائق.</h1>
-          <p class="hero-copy" data-i18n="hero.subtitle">ارفع ملفات مشروعك، اختر إعدادات البناء، واحصل على رابط معاينة جاهز للمشاركة.</p>
+          <p class="hero-copy" data-i18n="hero.subtitle">اربط مستودع GitHub أو ارفع ملفات مشروعك، اختر إعدادات البناء، واحصل على رابط معاينة جاهز للمشاركة.</p>
         </div>
         <div class="hero-badge">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
@@ -56,6 +56,9 @@
             <label class="field-label" for="projectName" data-i18n="form.nameLabel">اسم المشروع</label>
             <input id="projectName" name="projectName" class="text-input" type="text" maxlength="42" data-i18n-placeholder="form.namePlaceholder" placeholder="مثال: متجر الورد" autocomplete="off" required>
 
+            <label class="field-label" for="githubRepo">رابط مستودع GitHub</label>
+            <input id="githubRepo" name="githubRepo" class="text-input code-input" type="url" dir="ltr" placeholder="https://github.com/username/repository" autocomplete="off">
+
             <label class="field-label" for="framework" data-i18n="form.frameworkLabel">إطار العمل</label>
             <div class="select-wrap">
               <select id="framework" name="framework" class="text-input">
@@ -82,7 +85,7 @@
             <input id="buildCommand" name="buildCommand" class="text-input code-input" type="text" value="npm run build" maxlength="80" dir="ltr">
 
             <div class="upload-sections">
-              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.folderKicker">رفع مجلد</span><span data-i18n="form.folderOnly">يقبل مجلد المشروع بالكامل</span></div>
+              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.folderKicker">رفع مجلد</span><span data-i18n="form.folderOnly">اختياري عند عدم استخدام رابط GitHub</span></div>
               <div id="folderDropZone" class="drop-zone" tabindex="0" role="button" aria-describedby="folderHint">
                 <input id="projectFiles" type="file" multiple webkitdirectory directory hidden>
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9h-17zM3.5 7.5v-2h6l2 2"/></svg></span>
@@ -93,7 +96,7 @@
                 <ul id="folderFileList" class="file-list" hidden></ul>
               </div>
 
-              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.filesKicker">رفع ملفات</span><span data-i18n="form.filesOnly">اختر ملفاً أو عدة ملفات منفردة</span></div>
+              <div class="upload-section-label"><span class="section-kicker" data-i18n="form.filesKicker">رفع ملفات</span><span data-i18n="form.filesOnly">اختياري عند عدم استخدام رابط GitHub</span></div>
               <div id="fileDropZone" class="drop-zone" tabindex="0" role="button" aria-describedby="fileHint">
                 <input id="projectFilePicker" type="file" multiple accept=".zip,.rar,.7z,.tar,.gz,.tgz,.html,.htm,.css,.js,.jsx,.ts,.tsx,.cjs,.mjs,.json,.vue,.svelte,.astro,.php,.py,.rb,.go,.java,.kt,.sql,.md,.txt,.yml,.yaml,.xml,.toml,.lock,.env,.gitignore,.png,.jpg,.jpeg,.gif,.webp,.svg,.ico,.avif,.bmp,.pdf,.mp3,.mp4,.wav" hidden>
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
@@ -121,7 +124,7 @@
             <svg class="guide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
           </div>
           <ol class="steps-list">
-            <li><span class="step-number">1</span><div><strong data-i18n="guide.step1Title">ارفع الكود</strong><p data-i18n="guide.step1Text">اختر مجلد مشروعك كما هو.</p></div></li>
+            <li><span class="step-number">1</span><div><strong data-i18n="guide.step1Title">أدخل رابط GitHub</strong><p>أو اختر ملفات مشروعك عند الحاجة.</p></div></li>
             <li><span class="step-number">2</span><div><strong data-i18n="guide.step2Title">راجع الإعدادات</strong><p data-i18n="guide.step2Text">سنملأ الإعدادات الشائعة تلقائياً.</p></div></li>
             <li><span class="step-number">3</span><div><strong data-i18n="guide.step3Title">شارك الرابط</strong><p data-i18n="guide.step3Text">انسخ رابط المعاينة مع فريقك.</p></div></li>
           </ol>
@@ -132,7 +135,7 @@
       <section class="deployments-section">
         <div class="section-header"><div><p class="section-kicker" data-i18n="history.kicker">مساحة العمل</p><h2 data-i18n="history.title">عمليات النشر الأخيرة</h2></div><span id="historyLabel" class="muted-label"></span></div>
         <div id="deploymentsList" class="deployments-list"></div>
-        <div id="emptyState" class="empty-state" hidden><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg></span><h3 data-i18n="history.emptyTitle">لا توجد عمليات نشر بعد</h3><p data-i18n="history.emptyText">ارفع مشروعك الأول وسيظهر هنا.</p></div>
+        <div id="emptyState" class="empty-state" hidden><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg></span><h3 data-i18n="history.emptyTitle">لا توجد عمليات نشر بعد</h3><p data-i18n="history.emptyText">اربط مستودع GitHub أو ارفع مشروعك الأول وسيظهر هنا.</p></div>
       </section>
 
       <section id="previewView" class="preview-view" hidden>
