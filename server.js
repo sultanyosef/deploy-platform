@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const path = require('node:path');
 const fsp = require('node:fs/promises');
 
@@ -10,8 +11,16 @@ const DATA_DIR = path.join(ROOT_DIR, 'data');
 const PUBLISHED_DIR = path.join(ROOT_DIR, 'published');
 const DEPLOYMENTS_FILE = path.join(DATA_DIR, 'deployments.json');
 
+app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+// تقديم ملفات الواجهة الأمامية (index.html, styles.css, app.js)
+app.use(express.static(ROOT_DIR));
+app.use(express.static(path.join(ROOT_DIR, 'public')));
+
+// تقديم المشاريع المنشورة للمعاينة عبر الرابط /s/:slug/
+app.use('/s', express.static(PUBLISHED_DIR));
 
 async function ensureStorageDirs() {
   await fsp.mkdir(DATA_DIR, { recursive: true });
@@ -247,6 +256,25 @@ app.post('/api/deployments', async (req, res) => {
   }
 });
 
+// حذف مشروع بالكامل
+app.delete('/api/deployments/:slug', async (req, res) => {
+  try {
+    const target = resolveSafeProjectFile(req.params.slug);
+    if (!target) {
+      return res.status(400).json({ error: 'معرف المشروع غير صالح' });
+    }
+
+    await fsp.rm(target.projectDir, { recursive: true, force: true });
+    const list = await readDeployments();
+    const filtered = list.filter((item) => item && item.slug !== target.slug);
+    await writeDeployments(filtered);
+
+    return res.json({ ok: true });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'تعذر حذف المشروع' });
+  }
+});
+
 // 1. جلب قائمة ملفات المشروع المنشور
 app.get('/api/deployments/:slug/files', async (req, res) => {
   try {
@@ -290,104 +318,3 @@ app.get('/api/deployments/:slug/file', async (req, res) => {
     const filePathParam = String(req.query.path || '').trim();
     if (!filePathParam) {
       return res.status(400).json({ error: 'مسار الملف مطلوب' });
-    }
-
-    const target = resolveSafeProjectFile(req.params.slug, filePathParam);
-    if (!target || !target.fullPath) {
-      return res.status(400).json({ error: 'مسار غير صالح' });
-    }
-
-    const content = await fsp.readFile(target.fullPath, 'utf8');
-    return res.json({ path: target.relPath, content });
-  } catch {
-    return res.status(404).json({ error: 'تعذر قراءة الملف' });
-  }
-});
-
-// 3. حفظ تعديل على ملف أو إضافة ملف جديد
-app.post('/api/deployments/:slug/file', async (req, res) => {
-  try {
-    const filePathParam = String(req.body?.path || '').trim();
-    if (!filePathParam) {
-      return res.status(400).json({ error: 'اسم ومسار الملف مطلوبان' });
-    }
-
-    const target = resolveSafeProjectFile(req.params.slug, filePathParam);
-    if (!target || !target.fullPath) {
-      return res.status(400).json({ error: 'مسار غير صالح' });
-    }
-
-    const content = String(req.body?.content ?? '');
-    await fsp.mkdir(path.dirname(target.fullPath), { recursive: true });
-    await fsp.writeFile(target.fullPath, content, 'utf8');
-
-    const stats = await refreshDeploymentStats(target.slug, target.projectDir);
-    return res.json({
-      ok: true,
-      path: target.relPath,
-      files: stats.filesCount,
-      size: stats.sizeLabel
-    });
-  } catch (error) {
-    return res.status(500).json({ error: error.message || 'تعذر حفظ الملف' });
-  }
-});
-
-// 4. حذف ملف من المشروع
-app.delete('/api/deployments/:slug/file', async (req, res) => {
-  try {
-    const filePathParam = String(req.query.path || '').trim();
-    if (!filePathParam) {
-      return res.status(400).json({ error: 'مسار الملف مطلوب' });
-    }
-
-    const target = resolveSafeProjectFile(req.params.slug, filePathParam);
-    if (!target || !target.fullPath) {
-      return res.status(400).json({ error: 'مسار غير صالح' });
-    }
-
-    await fsp.rm(target.fullPath, { force: true });
-    const stats = await refreshDeploymentStats(target.slug, target.projectDir);
-
-    return res.json({
-      ok: true,
-      path: target.relPath,
-      files: stats.filesCount,
-      size: stats.sizeLabel
-    });
-  } catch (error) {
-    return res.status(500).json({ error: error.message || 'تعذر حذف الملف' });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// خدمة المشاريع المنشورة على /s/:slug/ والملفات الثابتة للوحة التحكم
-// ---------------------------------------------------------------------------
-
-app.use('/s/:slug', (req, res, next) => {
-  const target = resolveSafeProjectFile(req.params.slug);
-  if (!target) {
-    return res.status(404).send('المشروع غير موجود');
-  }
-  return express.static(target.projectDir, { index: ['index.html'] })(req, res, next);
-});
-
-app.use(express.static(ROOT_DIR));
-
-app.use((req, res) => {
-  if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'المسار غير موجود' });
-  }
-  return res.sendFile(path.join(ROOT_DIR, 'index.html'));
-});
-
-ensureStorageDirs()
-  .then(() => {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  });
