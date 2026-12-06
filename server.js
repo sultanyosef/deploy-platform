@@ -318,3 +318,35 @@ app.get('/api/deployments/:slug/file', async (req, res) => {
     const filePathParam = String(req.query.path || '').trim();
     if (!filePathParam) {
       return res.status(400).json({ error: 'مسار الملف مطلوب' });
+    }
+
+    const target = resolveSafeProjectFile(req.params.slug, filePathParam);
+    if (!target || !target.fullPath) {
+      return res.status(400).json({ error: 'مسار غير صالح' });
+    }
+
+    await fsp.rm(target.fullPath, { force: true });
+    const stats = await refreshDeploymentStats(target.slug, target.projectDir);
+
+    return res.json({
+      ok: true,
+      path: target.relPath,
+      files: stats.filesCount,
+      size: stats.sizeLabel
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'تعذر حذف الملف' });
+  }
+});
+
+// تشغيل الخادم على المنفذ المطلوب لمنصة Render
+ensureStorageDirs()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
