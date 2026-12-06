@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <meta charset="UTF-8">
   <meta name="google-site-verification" content="9KhlGuWv09hPoGxxvMgWNY4ygLz4wcRuIdKWetzDL7s" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta id="metaDescription" name="description" content="رابط نشر — منصة سريعة لنشر مشاريعك الثابتة ومستودعات GitHub والحصول على رابط معاينة مباشر وجاهز للمشاركة خلال دقائق.">
@@ -504,7 +505,7 @@
       let activeLang = localStorage.getItem('publish_link_lang') || 'ar';
       let activeModalMode = 'privacy';
 
-      function applyLang(lang) {
+      function applyLang(lang, emitEvent = true) {
         activeLang = lang === 'en' ? 'en' : 'ar';
         localStorage.setItem('publish_link_lang', activeLang);
         document.documentElement.lang = activeLang;
@@ -534,6 +535,10 @@
         if (metaDesc && dict['meta.description']) {
           metaDesc.setAttribute('content', dict['meta.description']);
         }
+
+        if (emitEvent) {
+          document.dispatchEvent(new CustomEvent('publish-link:lang-change', { detail: { lang: activeLang } }));
+        }
       }
 
       const infoModal = document.getElementById('infoModal');
@@ -556,7 +561,7 @@
       }
 
       document.getElementById('langSwitchButton').addEventListener('click', () => {
-        applyLang(activeLang === 'ar' ? 'en' : 'ar');
+        applyLang(activeLang === 'ar' ? 'en' : 'ar', true);
       });
 
       document.getElementById('openPrivacyButton').addEventListener('click', () => openInfoModal('privacy'));
@@ -578,7 +583,68 @@
         }
       });
 
-      applyLang(activeLang);
+      const folderInput = document.getElementById('projectFiles');
+      const fileInput = document.getElementById('projectFilePicker');
+      const folderDropZone = document.getElementById('folderDropZone');
+      const fileDropZone = document.getElementById('fileDropZone');
+      const browseFolderBtn = document.getElementById('browseFolderButton');
+      const browseFilesBtn = document.getElementById('browseFilesButton');
+
+      if (folderInput) {
+        folderInput.setAttribute('webkitdirectory', '');
+        folderInput.setAttribute('directory', '');
+        folderInput.multiple = true;
+      }
+
+      if (browseFolderBtn && folderInput) {
+        browseFolderBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          folderInput.value = '';
+          folderInput.click();
+        });
+      }
+
+      if (folderDropZone && folderInput) {
+        folderDropZone.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, a, label')) return;
+          folderInput.value = '';
+          folderInput.click();
+        });
+        folderDropZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            folderInput.value = '';
+            folderInput.click();
+          }
+        });
+      }
+
+      if (browseFilesBtn && fileInput) {
+        browseFilesBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fileInput.value = '';
+          fileInput.click();
+        });
+      }
+
+      if (fileDropZone && fileInput) {
+        fileDropZone.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, a, label')) return;
+          fileInput.value = '';
+          fileInput.click();
+        });
+        fileDropZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.value = '';
+            fileInput.click();
+          }
+        });
+      }
+
+      applyLang(activeLang, false);
     })();
   </script>
   <script src="main.js"></script>
